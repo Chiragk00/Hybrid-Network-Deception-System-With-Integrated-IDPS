@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Dashboard Login</title>
+ <link rel="stylesheet" href="{{ url_for('static', filename='shared/shared.css') }}">
+ <link rel="stylesheet" href="{{ url_for('static', filename='auth/login.css') }}">
+</head>
+<body>
+<!-- Centered login shell for the dashboard entry page -->
+<div class="shell">
+ <div class="login-card">
+ <!-- Project title and lock mark used as the visual header -->
+ <h1 class="heading">Hybrid Network Deception System with Integrated IDPS</h1>
+
+ <div class="mark" aria-hidden="true">
+ <svg viewBox="0 0 24 24" role="presentation">
+ <rect x="5" y="11" width="14" height="10" rx="2.5"></rect>
+ <path d="M8 11V8.5a4 4 0 1 1 8 0V11"></path>
+ <circle cx="12" cy="16" r="1.2"></circle>
+ <path d="M12 17.2v1.6"></path>
+ </svg>
+ </div>
+
+ <!-- Server-side login error is shown here after a failed attempt -->
+ <div class="error-box" id="errorBox">{{ error_message|default("", true) }}</div>
+
+ <!-- Simple username and password form that posts to the login route -->
+ <form method="post" action="/login">
+ <div class="field">
+ <label for="username">Username</label>
+ <input id="username" name="username" type="text" value="{{ entered_username|default('', true) }}" autocomplete="username" placeholder="Enter username" required>
+ </div>
+
+ <div class="field">
+ <label for="password">Password</label>
+ <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+ </div>
+
+ <button class="submit-btn" type="submit">Access Dashboard</button>
+ </form>
+ </div>
+</div>
+
+<!-- Small client-side cleanup for unresolved template placeholders -->
+<script src="{{ url_for('static', filename='auth/login.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Hybrid Network Deception System with Integrated IDPS</title>
+ <link rel="stylesheet" href="{{ url_for('static', filename='shared/shared.css') }}">
+ <link rel="stylesheet" href="{{ url_for('static', filename='dashboard/dashboard.css') }}">
+</head>
+<body>
+<div class="page">
+ <!-- Sticky header with refresh, export controls, and logout -->
+ <div class="topbar">
+ <div class="title">
+ <div class="title-heading">
+ <h1>Hybrid Network Deception System with Integrated IDPS</h1>
+ </div>
+ </div>
+ <div class="top-actions">
+ <div class="chip clickable action-chip refresh-chip" onclick="window.location.reload()">Refresh</div>
+ <div class="export-menu" id="exportMenu">
+ <button class="chip clickable action-chip export-toggle export-chip" type="button" id="exportToggle" aria-expanded="false" aria-controls="exportPanel">Export Reports</button>
+ <div class="export-list" id="exportPanel" hidden>
+ <div class="export-form" id="exportForm">
+ <div class="export-section-title">Report Content</div>
+ <div class="export-options" aria-label="Choose reports to export">
+ <label class="export-check"><input type="checkbox" name="reports" value="suricata" checked>Suricata</label>
+ <label class="export-check"><input type="checkbox" name="reports" value="redirected" checked>Redirected</label>
+ <label class="export-check"><input type="checkbox" name="reports" value="blocked" checked>Blocked</label>
+ <label class="export-check"><input type="checkbox" name="reports" value="cowrie" checked>Cowrie</label>
+ </div>
+ <div class="export-section-title">Time Range</div>
+ <div class="export-date-grid">
+ <div class="export-time-row">
+ <label class="export-date-field" for="exportStartDate">From Date
+ <input id="exportStartDate" name="start_date" type="date">
+ </label>
+ <label class="export-date-field" for="exportStartTime">From Time
+ <input id="exportStartTime" name="start_time" type="time" value="00:00">
+ </label>
+ </div>
+ <div class="export-time-row">
+ <label class="export-date-field" for="exportEndDate">To Date
+ <input id="exportEndDate" name="end_date" type="date">
+ </label>
+ <label class="export-date-field" for="exportEndTime">To Time
+ <input id="exportEndTime" name="end_time" type="time" value="23:59">
+ </label>
+ </div>
+ </div>
+ <div class="export-prompt">Export Report As</div>
+ <div class="export-grid primary">
+ <button class="export-link primary-link format-pdf" type="button" data-export-url="/export/dashboard.pdf">
+ <strong>PDF</strong>
+ </button>
+ <button class="export-link primary-link format-csv" type="button" data-export-url="/export/dashboard.csv">
+ <strong>CSV</strong>
+ </button>
+ <button class="export-link primary-link format-json" type="button" data-export-url="/export/dashboard.json">
+ <strong>JSON</strong>
+ </button>
+ </div>
+ </div>
+ </div>
+ </div>
+ <form class="header-session" id="logoutForm" method="post" action="/logout">
+ <button class="header-icon-btn" type="button" aria-label="Log out" title="{{ current_username }} | Log out" onclick="openLogoutModal()">
+ <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true">
+ <path d="M12 12a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Zm0 2c-4.6 0-8 2.27-8 5.05V21h16v-1.95C20 16.27 16.6 14 12 14Z"/>
+ </svg>
+ </button>
+ </form>
+ </div>
+ </div>
+
+ <!-- Main dashboard layout with sidebar navigation and content panels -->
+ <div class="dashboard-layout">
+ <!-- Sidebar shortcuts help jump between sections and log tabs -->
+ <aside class="sidebar" aria-label="Dashboard navigation">
+ <div class="sidebar-title">
+ <strong>Dashboard Menu</strong>
+ <span>Move between monitoring, analytics, and log review.</span>
+ </div>
+ <nav class="sidebar-nav">
+ <a class="sidebar-link" href="#dashboardOverview"><span class="sidebar-dot blue"></span>Overview</a>
+ <a class="sidebar-link" href="#dashboardMetrics"><span class="sidebar-dot"></span>Event Totals</a>
+ <a class="sidebar-link" href="#dashboardAnalytics"><span class="sidebar-dot amber"></span>Analytics</a>
+ <a class="sidebar-link" href="#threatIntelligence"><span class="sidebar-dot red"></span>Threat Signals</a>
+ <a class="sidebar-link" href="#activityFeedPanel"><span class="sidebar-dot orange"></span>Activity Feed</a>
+ <a class="sidebar-link" href="#logPanel"><span class="sidebar-dot blue"></span>Log Sections</a>
+ </nav>
+ <div class="sidebar-group">
+ <div class="sidebar-group-title">Log Shortcuts</div>
+ <a class="sidebar-link" href="#logPanel" data-log-target="suricataTab"><span class="sidebar-dot blue"></span>Suricata Alerts</a>
+ <a class="sidebar-link" href="#logPanel" data-log-target="redirectTab"><span class="sidebar-dot amber"></span>Redirected IPs</a>
+ <a class="sidebar-link" href="#logPanel" data-log-target="blockTab"><span class="sidebar-dot red"></span>Blocked IPs</a>
+ <a class="sidebar-link" href="#logPanel" data-log-target="cowrieTab"><span class="sidebar-dot orange"></span>Cowrie Logs</a>
+ </div>
+ </aside>
+
+ <main class="container">
+ <!-- Overview section explains the system purpose and response workflow -->
+ <section class="info-strip" id="dashboardOverview">
+ <div class="info-box hero-box">
+ <div class="hero-header">
+ <div>
+ <h3>Security Operations Summary</h3>
+ <p class="hero-sub">
+ This dashboard combines Suricata IDS detections, honeypot activity, and adaptive firewall response actions into a single security monitoring view for analysis and demonstration.
+ </p>
+ </div>
+ </div>
+
+ <div class="hero-metrics">
+ <div class="hero-metric">
+ <span class="metric-dot blue"></span>
+ <div>
+ <strong>Suricata IDS</strong>
+ <small>Detects suspicious network activity and threshold-based SSH events.</small>
+ </div>
+ </div>
+
+ <div class="hero-metric">
+ <span class="metric-dot amber"></span>
+ <div>
+ <strong>Cowrie Honeypot</strong>
+ <small>Captures attacker credentials, sessions, and command execution after redirection.</small>
+ </div>
+ </div>
+
+ <div class="hero-metric">
+ <span class="metric-dot red"></span>
+ <div>
+ <strong>Adaptive Response Engine</strong>
+ <small>Uses ipset and iptables to apply redirect and block actions automatically.</small>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <div class="info-box workflow-box">
+ <h3>Adaptive SSH Response Logic</h3>
+ <div class="workflow-row">
+ <div class="workflow-step allow">
+ <div class="workflow-count">1 - 3</div>
+ <div class="workflow-title">Allow</div>
+ <div class="workflow-text">Normal SSH access is permitted for legitimate use.</div>
+ </div>
+
+ <div class="workflow-arrow">&rarr;</div>
+
+ <div class="workflow-step redirect">
+ <div class="workflow-count">4 - 10</div>
+ <div class="workflow-title">Redirect</div>
+ <div class="workflow-text">Suspicious sources are redirected to the Cowrie honeypot.</div>
+ </div>
+
+ <div class="workflow-arrow">&rarr;</div>
+
+ <div class="workflow-step block">
+ <div class="workflow-count">11+</div>
+ <div class="workflow-title">Block</div>
+ <div class="workflow-text">Firewall drops future traffic from the attacker IP.</div>
+ </div>
+ </div>
+ </div>
+ </section>
+
+ <!-- Metric cards summarize the main event totals at a glance -->
+ <section class="cards" id="dashboardMetrics">
+ <a class="card card-suricata card-link" href="#logPanel" data-log-target="suricataTab">
+ <div class="card-label">Total Suricata Alerts</div>
+ <div class="card-value" id="totalAlertsValue">0</div>
+ <div class="card-foot">Stored IDS detections</div>
+ </a>
+
+ <a class="card card-redirect card-link" href="#logPanel" data-log-target="redirectTab">
+ <div class="card-label">Total Redirect Events</div>
+ <div class="card-value" id="totalRedirectedValue">0</div>
+ <div class="card-foot">IPs sent to Cowrie</div>
+ </a>
+
+ <a class="card card-block card-link" href="#logPanel" data-log-target="blockTab">
+ <div class="card-label">Total Block Events</div>
+ <div class="card-value" id="totalBlockedValue">0</div>
+ <div class="card-foot">IPs blocked by firewall</div>
+ </a>
+
+ <a class="card card-cowrie card-link" href="#logPanel" data-log-target="cowrieTab">
+ <div class="card-label">Total Cowrie Interactions</div>
+ <div class="card-value" id="totalCowrieValue">0</div>
+ <div class="card-foot">Meaningful deduplicated honeypot activity</div>
+ </a>
+
+ <div class="card card-overall card-static">
+ <div class="card-label">Overall Logged Events</div>
+ <div class="card-value" id="overallEventsValue">0</div>
+ <div class="card-foot">Combined count across all main tables</div>
+ </div>
+ </section>
+
+ <!-- Analytics section combines the time trend and event distribution -->
+ <section class="grid-2" id="dashboardAnalytics">
+ <div class="panel timeline-panel">
+ <div class="timeline-header">
+ <div>
+ <h2>Attack Timeline</h2>
+ <div class="panel-sub">Recent IDS activity trend based on stored Suricata timestamps</div>
+ </div>
+ <div class="timeline-legend">
+ <span><i class="legend-dot legend-blue"></i> Alert volume trend</span>
+ </div>
+ </div>
+
+ <div class="trend-shell" id="trendShell" hidden>
+ <svg class="trend-svg" id="alertTrendChart" viewBox="0 0 640 280" preserveAspectRatio="none" data-points="[]"></svg>
+ <div class="trend-x-labels" id="trendLabels"></div>
+ </div>
+ <p class="panel-sub" id="timelineEmpty">No timeline data available.</p>
+ </div>
+
+ <div class="panel">
+ <div class="timeline-header">
+ <div>
+ <h2>Recent Security Activity</h2>
+ <div class="panel-sub">High-level distribution of alert, redirect, block, and honeypot activity across the dashboard</div>
+ </div>
+ <div class="timeline-legend">
+ <span><i class="legend-dot legend-amber"></i> Click a category to jump to its log tab</span>
+ </div>
+ </div>
+
+ <div class="distribution-layout">
+ <div class="donut-wrap">
+ <div class="donut-chart" id="eventDistributionChart" data-values="0,0,0,0" data-colors="#2563eb,#f59e0b,#ef4444,#ea580c">
+ <div class="donut-center">
+ <strong id="overallEventsDonut">0</strong>
+ <span>Total Events</span>
+ </div>
+ </div>
+ </div>
+
+ <div class="distribution-legend">
+ <button class="distribution-button" type="button" onclick="openLogSection('suricataTab')">
+ <span class="distribution-main">
+ <span class="legend-swatch swatch-blue"></span>
+ <span class="distribution-copy">
+ <strong>Suricata Alerts</strong>
+ <span id="suricataPercent">0% of all events</span>
+ </span>
+ </span>
+ <span class="distribution-count" id="suricataCount">0</span>
+ </button>
+
+ <button class="distribution-button" type="button" onclick="openLogSection('redirectTab')">
+ <span class="distribution-main">
+ <span class="legend-swatch swatch-amber"></span>
+ <span class="distribution-copy">
+ <strong>Redirect Actions</strong>
+ <span id="redirectPercent">0% of all events</span>
+ </span>
+ </span>
+ <span class="distribution-count" id="redirectCount">0</span>
+ </button>
+
+ <button class="distribution-button" type="button" onclick="openLogSection('blockTab')">
+ <span class="distribution-main">
+ <span class="legend-swatch swatch-red"></span>
+ <span class="distribution-copy">
+ <strong>Block Actions</strong>
+ <span id="blockPercent">0% of all events</span>
+ </span>
+ </span>
+ <span class="distribution-count" id="blockCount">0</span>
+ </button>
+
+ <button class="distribution-button" type="button" onclick="openLogSection('cowrieTab')">
+ <span class="distribution-main">
+ <span class="legend-swatch swatch-orange"></span>
+ <span class="distribution-copy">
+ <strong>Cowrie Interactions</strong>
+ <span id="cowriePercent">0% of all events</span>
+ </span>
+ </span>
+ <span class="distribution-count" id="cowrieCount">0</span>
+ </button>
+ </div>
+ </div>
+ </div>
+ </section>
+
+ <!-- Threat signal panels highlight top source IPs and signatures -->
+ <section class="grid-2" id="threatIntelligence">
+ <div class="panel">
+ <h2>Top Attacking IPs</h2>
+ <div class="panel-sub">Most active source IPs detected by Suricata</div>
+ <div id="attackersList"></div>
+ </div>
+
+ <div class="panel">
+ <h2>Most Frequent Signatures</h2>
+ <div class="panel-sub">Most common alert signatures stored in the database</div>
+ <div id="signaturesList"></div>
+ </div>
+ </section>
+
+ <!-- Activity feed lists the latest alerts, redirects, and block actions -->
+ <section class="panel activity-panel" id="activityFeedPanel">
+ <h2>Activity Feed</h2>
+ <div class="panel-sub">Latest alert, redirect, and block actions across the hybrid defense workflow</div>
+ <div id="activityFeedList"></div>
+ </section>
+
+ <!-- Interactive log tables support searching and row-level inspection -->
+ <section class="log-panel" id="logPanel">
+ <h2>Interactive Log Sections</h2>
+ <div class="panel-sub">Search, switch sections, and click rows to inspect details</div>
+
+ <div class="tabs">
+ <button class="tab-btn active" id="btn-suricataTab" onclick="showTab('suricataTab')">Suricata Alerts</button>
+ <button class="tab-btn" id="btn-redirectTab" onclick="showTab('redirectTab')">Redirected IPs</button>
+ <button class="tab-btn" id="btn-blockTab" onclick="showTab('blockTab')">Blocked IPs</button>
+ <button class="tab-btn" id="btn-cowrieTab" onclick="showTab('cowrieTab')">Cowrie Activity</button>
+ </div>
+
+ <div class="tab-content active" id="suricataTab">
+ <div class="table-tools">
+ <div class="panel-sub">Latest IDS detections</div>
+ <input class="search-box" id="suricataSearch" type="text" placeholder="Search Suricata alerts..." onkeyup="filterTable('suricataSearch','suricataTable')">
+ </div>
+ <div class="table-wrap">
+ <table id="suricataTable">
+ <thead>
+ <tr>
+ <th>Time</th>
+ <th>Source IP</th>
+ <th>Destination IP</th>
+ <th>Signature</th>
+ </tr>
+ </thead>
+ <tbody id="suricataTableBody"></tbody>
+ </table>
+ </div>
+ </div>
+
+ <div class="tab-content" id="redirectTab">
+ <div class="table-tools">
+ <div class="panel-sub">IPs redirected to Cowrie</div>
+ <input class="search-box" id="redirectSearch" type="text" placeholder="Search redirect records..." onkeyup="filterTable('redirectSearch','redirectTable')">
+ </div>
+ <div class="table-wrap">
+ <table id="redirectTable">
+ <thead>
+ <tr>
+ <th>Time</th>
+ <th>Source IP</th>
+ <th>Reason</th>
+ <th>SID</th>
+ <th>Status</th>
+ </tr>
+ </thead>
+ <tbody id="redirectTableBody"></tbody>
+ </table>
+ </div>
+ </div>
+
+ <div class="tab-content" id="blockTab">
+ <div class="table-tools">
+ <div class="panel-sub">IPs blocked by adaptive response</div>
+ <input class="search-box" id="blockSearch" type="text" placeholder="Search block records..." onkeyup="filterTable('blockSearch','blockTable')">
+ </div>
+ <!-- Block table and side intelligence panel stay visible together -->
+ <div class="block-tab-layout">
+ <div class="table-wrap">
+ <table id="blockTable">
+ <thead>
+ <tr>
+ <th>Time</th>
+ <th>Source IP</th>
+ <th>Reason</th>
+ <th>SID</th>
+ <th>Status</th>
+ </tr>
+ </thead>
+ <tbody id="blockTableBody"></tbody>
+ </table>
+ </div>
+ <aside class="intel-panel" id="blockedIpIntelPanel" aria-live="polite">
+ <div class="intel-head">
+ <div>
+ <div class="intel-kicker">Threat Context</div>
+ <h3 class="intel-title">Blocked IP Record and VirusTotal Context</h3>
+ </div>
+ <span class="intel-chip" id="blockedIntelStatus">Waiting</span>
+ </div>
+ <p class="panel-sub" id="blockedIntelHint">This panel combines your own block record with extra external threat intelligence from VirusTotal. VirusTotal enrichment works for public internet IPs, while private lab IPs will show a local-only note.</p>
+ <div id="blockedIntelContent">
+ <p class="intel-empty">No blocked IP selected yet.</p>
+ </div>
+ </aside>
+ </div>
+ </div>
+
+ <!-- Cowrie tab shows deduplicated activity plus duplicate/noise diagnostics -->
+ <div class="tab-content" id="cowrieTab">
+ <div class="table-tools">
+ <div class="panel-sub">Deduplicated honeypot credential and command activity. Empty rows without interaction are ignored in these counts.</div>
+ <input class="search-box" id="cowrieSearch" type="text" placeholder="Search Cowrie activity..." onkeyup="filterTable('cowrieSearch','cowrieTable')">
+ </div>
+ <div class="diagnostic-grid" aria-label="Cowrie log diagnostics">
+ <div class="diagnostic-card">
+ <span>Distinct Interaction IPs</span>
+ <strong id="cowrieUniqueIpsValue">0</strong>
+ </div>
+ <div class="diagnostic-card">
+ <span>Repeated Interaction Patterns</span>
+ <strong id="cowrieDuplicateGroupsValue">0</strong>
+ </div>
+ <div class="diagnostic-card">
+ <span>Duplicate Copies Ignored</span>
+ <strong id="cowrieDuplicateRowsValue">0</strong>
+ </div>
+ <div class="diagnostic-card">
+ <span>Empty Rows Ignored</span>
+ <strong id="cowrieIgnoredRowsValue">0</strong>
+ </div>
+ </div>
+ <div class="table-wrap">
+ <table id="cowrieTable">
+ <thead>
+ <tr>
+ <th>Time</th>
+ <th>Source IP</th>
+ <th>Username</th>
+ <th>Password</th>
+ <th>Command</th>
+ </tr>
+ </thead>
+ <tbody id="cowrieTableBody"></tbody>
+ </table>
+ </div>
+ </div>
+
+ </section>
+ </main>
+ </div>
+</div>
+
+<!-- Reusable inspection modal for clicked table rows -->
+<div class="modal" id="inspectModal">
+ <div class="modal-content">
+ <div class="modal-header">
+ <h3 id="modalTitle">Log Details</h3>
+ <button class="close-btn" onclick="closeModal()">&times;</button>
+ </div>
+ <div class="modal-body">
+ <div class="inspect-grid" id="modalBody"></div>
+ </div>
+ </div>
+</div>
+
+<!-- Logout confirmation modal -->
+<div class="modal" id="logoutModal">
+ <div class="logout-modal-card" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+ <h3 class="logout-title" id="logoutTitle">LOG OUT</h3>
+ <p class="logout-copy">Do you want to log out of Hybrid Network Deception System with Integrated IDPS dashboard?</p>
+ <div class="logout-actions">
+ <button class="logout-btn logout-cancel" type="button" onclick="closeLogoutModal()">Cancel</button>
+ <button class="logout-btn logout-confirm" type="button" onclick="submitLogout()">Log Out</button>
+ </div>
+ </div>
+</div>
+
+<!-- Flask injects the dashboard payload here before the page script runs -->
+<script id="dashboardDataJson" type="application/json">{{ dashboard_data|default({}, true)|tojson }}</script>
+<!-- Main dashboard behavior for charts, tables, export actions, and intel lookups -->
+<script src="{{ url_for('static', filename='dashboard/dashboard.js') }}"></script>
+</body>
+</html>
